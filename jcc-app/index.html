@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="theme-color" content="#1a73e8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JCC">
+  <link rel="manifest" href="/public/manifest.json">
+  <link rel="apple-touch-icon" href="/public/icons/icon-192.png">
+  <title>Jalaram Cricket Club</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --primary: #1a73e8; --primary-dark: #0d47a1; --success: #2e7d32;
+      --danger: #c62828; --warning: #f57c00; --bg: #f0f4f8;
+      --card: #ffffff; --text: #333333; --muted: #666666;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; background: var(--bg); min-height: 100vh; overflow-x: hidden; }
+    #splash { position: fixed; inset: 0; background: linear-gradient(135deg, #1a73e8, #0d47a1); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; transition: opacity 0.5s; }
+    #splash .logo { font-size: 80px; margin-bottom: 16px; }
+    #splash h1 { color: white; font-size: 24px; font-weight: 700; }
+    #splash p { color: rgba(255,255,255,0.8); margin-top: 8px; font-size: 14px; }
+    #splash .loader { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; margin-top: 32px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .topbar { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    .topbar h1 { font-size: 18px; font-weight: 700; }
+    .topbar .right { display: flex; gap: 8px; align-items: center; }
+    .icon-btn { background: rgba(255,255,255,0.2); border: none; color: white; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; border-top: 1px solid #e0e0e0; z-index: 100; box-shadow: 0 -2px 8px rgba(0,0,0,0.1); }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 0; cursor: pointer; color: #888; font-size: 10px; gap: 2px; border: none; background: none; transition: color 0.2s; }
+    .nav-item .icon { font-size: 22px; }
+    .nav-item.active { color: var(--primary); }
+    .page { display: none; padding: 16px; padding-bottom: 80px; max-width: 600px; margin: 0 auto; }
+    .page.active { display: block; }
+    .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--primary); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px; border-radius: 10px; border: 1.5px solid #e0e0e0; font-size: 15px; background: #fafafa; transition: border-color 0.2s; }
+    .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary); background: white; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .btn { width: 100%; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-warning { background: var(--warning); color: white; }
+    .btn-outline { background: white; color: var(--primary); border: 2px solid var(--primary); }
+    .btn-sm { padding: 8px 16px; width: auto; font-size: 13px; border-radius: 8px; }
+    .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+    .balance-box { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); border-radius: 14px; padding: 20px; text-align: center; margin-bottom: 12px; }
+    .balance-box.low { background: linear-gradient(135deg, #fff3e0, #ffe0b2); }
+    .balance-amount { font-size: 36px; font-weight: 800; color: var(--success); }
+    .balance-box.low .balance-amount { color: var(--warning); }
+    .balance-label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .balance-meta { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .low-warning { color: var(--warning); font-weight: 700; margin-top: 4px; font-size: 13px; }
+    .match-card { border-left: 4px solid var(--primary); padding-left: 12px; margin-bottom: 16px; }
+    .match-card.finalized { border-left-color: #888; opacity: 0.7; }
+    .match-title { font-weight: 700; font-size: 16px; color: var(--text); }
+    .match-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .match-status { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-top: 4px; font-weight: 600; }
+    .match-status.open { background: #e8f5e9; color: var(--success); }
+    .match-status.finalized { background: #f5f5f5; color: #888; }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .chip { display: inline-flex; align-items: center; background: #e8f0fe; color: var(--primary); border-radius: 20px; padding: 4px 10px; font-size: 12px; font-weight: 500; }
+    .chip.waiting { background: #fff3e0; color: var(--warning); }
+    .txn-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f5f5f5; }
+    .txn-row:last-child { border-bottom: none; }
+    .txn-left { flex: 1; }
+    .txn-desc { font-size: 14px; color: var(--text); font-weight: 500; }
+    .txn-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .txn-right { text-align: right; }
+    .credit { color: var(--success); font-weight: 700; font-size: 15px; }
+    .debit { color: var(--danger); font-weight: 700; font-size: 15px; }
+    .txn-bal { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    #toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 24px; border-radius: 24px; font-size: 14px; font-weight: 500; z-index: 9998; display: none; max-width: 90%; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+    #toast.success { background: var(--success); }
+    #toast.error { background: var(--danger); }
+    #toast.warning { background: var(--warning); }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 500; display: none; align-items: flex-end; }
+    .modal-overlay.active { display: flex; }
+    .modal { background: white; border-radius: 24px 24px 0 0; padding: 24px; width: 100%; max-height: 90vh; overflow-y: auto; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .stat-box { background: linear-gradient(135deg, #e8f0fe, #d2e3fc); border-radius: 12px; padding: 12px; text-align: center; }
+    .stat-val { font-size: 20px; font-weight: 800; color: var(--primary); }
+    .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; text-transform: uppercase; }
+    #adminLogin { position: fixed; inset: 0; background: linear-gradient(135deg, #0d47a1, #1a237e); display: flex; align-items: center; justify-content: center; z-index: 200; }
+    #adminLogin .login-card { background: white; border-radius: 24px; padding: 32px 24px; width: 90%; max-width: 360px; text-align: center; }
+    #adminLogin .login-icon { font-size: 60px; margin-bottom: 16px; }
+    #adminLogin h2 { font-size: 22px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+    #adminLogin p { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+    .player-select-box { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+    .player-select-box label { color: rgba(255,255,255,0.8); font-size: 12px; font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 8px; }
+    .player-select-box select { background: rgba(255,255,255,0.15); color: white; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 10px; padding: 12px; width: 100%; font-size: 15px; }
+    .player-select-box select option { color: #333; background: white; }
+    .quota-bar { background: #f0f0f0; border-radius: 10px; height: 8px; overflow: hidden; margin: 8px 0; }
+    .quota-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, var(--success), #66bb6a); transition: width 0.3s; }
+    .quota-fill.full { background: linear-gradient(90deg, var(--primary), #42a5f5); }
+    .tabs { display: flex; background: white; border-radius: 12px; padding: 4px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-x: auto; }
+    .tab { flex: 1; padding: 8px 4px; border: none; background: none; border-radius: 8px; font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+    .tab.active { background: var(--primary); color: white; }
+    textarea { width: 100%; padding: 12px; border-radius: 10px; border: 1.5px solid #e0e0e0; font-size: 13px; font-family: monospace; min-height: 160px; resize: vertical; }
+    .check-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+    .check-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--primary); }
+    .check-row label { font-size: 14px; color: var(--text); }
+    .empty { text-align: center; padding: 32px 16px; color: var(--muted); }
+    .empty .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty p { font-size: 14px; }
+    #installBanner { display: none; position: fixed; bottom: 72px; left: 16px; right: 16px; background: white; border-radius: 16px; padding: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); z-index: 99; }
+    .install-content { display: flex; align-items: center; gap: 12px; }
+    .install-icon { font-size: 36px; }
+    .install-text h4 { font-size: 14px; font-weight: 700; }
+    .install-text p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .install-btns { display: flex; gap: 8px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="logo">🏏</div>
+  <h1>Jalaram Cricket Club</h1>
+  <p>Loading your cricket app...</p>
+  <div class="loader"></div>
+</div>
+
+<div id="installBanner">
+  <div class="install-content">
+    <div class="install-icon">🏏</div>
+    <div class="install-text">
+      <h4>Add JCC to Home Screen</h4>
+      <p>Install as app for quick access!</p>
+    </div>
+  </div>
+  <div class="install-btns">
+    <button class="btn btn-primary btn-sm" onclick="installApp()">Install App</button>
+    <button class="btn btn-outline btn-sm" onclick="document.getElementById('installBanner').style.display='none'">Later</button>
+  </div>
+</div>
+
+<div id="adminLogin" style="display:none">
+  <div class="login-card">
+    <div class="login-icon">🔐</div>
+    <h2>Admin Access</h2>
+    <p>Enter admin password to continue</p>
+    <div class="form-group">
+      <input type="password" id="adminPwd" placeholder="Enter password" style="text-align:center;font-size:18px;letter-spacing:4px">
+    </div>
+    <button class="btn btn-primary" onclick="verifyAdmin()">🔓 Login</button>
+    <button class="btn btn-outline" style="margin-top:8px" onclick="hideAdminLogin()">Cancel</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div class="topbar">
+  <h1>🏏 JCC</h1>
+  <div class="right">
+    <span id="topTitle" style="font-size:14px;opacity:0.9">Jalaram Cricket Club</span>
+    <button class="icon-btn" onclick="showAdminLogin()">⚙️</button>
+  </div>
+</div>
+
+<!-- HOME PAGE -->
+<div id="page-home" class="page active">
+  <div class="player-select-box">
+    <label>👤 Select Your Name</label>
+    <select id="homePlayerSelect" onchange="loadHomePlayer()">
+      <option value="">-- Select Player --</option>
+    </select>
+  </div>
+  <div id="homeContent" style="display:none">
+    <div id="homeBalance" class="balance-box">
+      <div id="homeBalanceAmt" class="balance-amount">₹0</div>
+      <div class="balance-label">Current Balance</div>
+      <div id="homeBalanceMeta" class="balance-meta"></div>
+      <div id="homeLowWarning" class="low-warning" style="display:none">⚠️ Low Balance! Please deposit ₹1000</div>
+    </div>
+    <div class="card">
+      <div class="card-title">📅 Upcoming Matches</div>
+      <div id="homeMatches">Loading...</div>
+    </div>
+  </div>
+  <div id="homeEmpty">
+    <div class="empty">
+      <div class="empty-icon">👆</div>
+      <p>Select your name above to view your balance and matches</p>
+    </div>
+  </div>
+</div>
+
+<!-- MATCHES PAGE -->
+<div id="page-matches" class="page">
+  <div class="card">
+    <div class="card-title">📋 All Matches</div>
+    <div id="matchesList">Loading...</div>
+  </div>
+</div>
+
+<!-- LEDGER PAGE -->
+<div id="page-ledger" class="page">
+  <div class="player-select-box">
+    <label>👤 Select Player</label>
+    <select id="ledgerPlayerSelect" onchange="loadLedger()">
+      <option value="">-- Select Player --</option>
+    </select>
+  </div>
+  <div id="ledgerContent"></div>
+</div>
+
+<!-- ADMIN PAGE -->
+<div id="page-admin" class="page">
+  <div class="tabs">
+    <button class="tab active" onclick="adminTab('matches',this)">📅 Matches</button>
+    <button class="tab" onclick="adminTab('players',this)">👥 Players</button>
+    <button class="tab" onclick="adminTab('attendance',this)">✅ Attend</button>
+    <button class="tab" onclick="adminTab('expenses',this)">💸 Expense</button>
+    <button class="tab" onclick="adminTab('club',this)">📊 Club</button>
+  </div>
+
+  <div id="atab-matches">
+    <div class="card">
+      <div class="card-title">➕ Create Match</div>
+      <div class="form-group"><label>Match Date (Display)</label><input type="text" id="m-date" placeholder="e.g. 8th March 2026 Sunday"></div>
+      <div class="form-group"><label>ISO Date (for cutoff logic)</label><input type="date" id="m-isodate"></div>
+      <div class="form-group"><label>Day / Festival</label><input type="text" id="m-day" placeholder="e.g. Sunday (રવિવાર)"></div>
+      <div class="form-group"><label>Match Type</label>
+        <select id="m-type" onchange="toggleOppFields()">
+          <option value="vs_opponent">vs Opponent</option>
+          <option value="internal">Internal (JCC vs JCC)</option>
+        </select>
+      </div>
+      <div id="oppFields">
+        <div class="form-group"><label>Opponent Team</label><input type="text" id="m-opp" placeholder="Achievers Cricket Eleven"></div>
+        <div class="form-group"><label>Opponent Contact</label><input type="text" id="m-oppc" placeholder="Name - Phone"></div>
+      </div>
+      <div class="form-group"><label>Location</label><input type="text" id="m-loc" placeholder="South Bopal"></div>
+      <div class="form-group"><label>Google Maps Link</label><input type="text" id="m-map" placeholder="https://maps.app.goo.gl/..."></div>
+      <div class="row2">
+        <div class="form-group"><label>Ball Type</label><input type="text" id="m-ball" value="Tennis Ball"></div>
+        <div class="form-group"><label>Overs</label><input type="number" id="m-overs" value="20"></div>
+      </div>
+      <div class="row2">
+        <div class="form-group"><label>Reporting Time</label><input type="text" id="m-rep" value="6:45 AM"></div>
+        <div class="form-group"><label>Start Time</label><input type="text" id="m-start" value="7:00 AM"></div>
+      </div>
+      <div class="row2">
+        <div class="form-group"><label>Fee Member (₹)</label><input type="number" id="m-fee" placeholder="100"></div>
+        <div class="form-group"><label>Fee Guest (₹)</label><input type="number" id="m-feeg" placeholder="150"></div>
+      </div>
+      <div class="form-group"><label>Player Quota</label>
+        <select id="m-quota">
+          <option value="12">12 Players (1 Team)</option>
+          <option value="26">26 Players (2 Teams)</option>
+        </select>
+      </div>
+      <div class="check-row"><input type="checkbox" id="m-ref"><label>Refreshments & Water provided?</label></div>
+      <button class="btn btn-primary" style="margin-top:12px" onclick="createMatch()">✅ Create Match</button>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 Existing Matches</div>
+      <div id="adminMatchList">Loading...</div>
+    </div>
+  </div>
+
+  <div id="atab-players" style="display:none">
+    <div class="card">
+      <div class="card-title">➕ Add Player</div>
+      <div class="form-group"><label>Full Name</label><input type="text" id="p-name" placeholder="Player name"></div>
+      <div class="form-group"><label>Phone</label><input type="tel" id="p-phone" placeholder="9876543210"></div>
+      <div class="form-group"><label>Opening Balance (₹)</label><input type="number" id="p-open" placeholder="0"></div>
+      <button class="btn btn-primary" onclick="addPlayer()">➕ Add Player</button>
+    </div>
+    <div class="card">
+      <div class="card-title">💰 Add Deposit</div>
+      <div class="form-group"><label>Select Player</label><select id="dep-pl"></select></div>
+      <div class="form-group"><label>Amount (₹)</label><input type="number" id="dep-amt" placeholder="1000"></div>
+      <div class="form-group"><label>Note</label><input type="text" id="dep-note" value="Deposit"></div>
+      <button class="btn btn-success" onclick="addDeposit()">💰 Add Deposit</button>
+    </div>
+    <div class="card">
+      <div class="card-title">👥 All Players</div>
+      <div id="adminPlayerList">Loading...</div>
+    </div>
+  </div>
+
+  <div id="atab-attendance" style="display:none">
+    <div class="card">
+      <div class="card-title">✅ Match Attendance</div>
+      <div class="form-group"><label>Select Match</label>
+        <select id="att-match" onchange="loadAdminAttendance()">
+          <option value="">-- Select Match --</option>
+        </select>
+      </div>
+      <div id="attView"></div>
+    </div>
+    <div class="card" id="waCard" style="display:none">
+      <div class="card-title">📱 WhatsApp Message</div>
+      <button class="btn btn-success" onclick="genWA()">🔄 Generate Message</button>
+      <textarea id="waMsg" style="margin-top:10px"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-sm" onclick="copyWA()">📋 Copy</button>
+        <button class="btn btn-warning btn-sm" onclick="finalizeMatch()">✅ Finalize & Deduct</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="atab-expenses" style="display:none">
+    <div class="card">
+      <div class="card-title">💸 Record Expenses</div>
+      <div class="form-group"><label>Select Match</label>
+        <select id="exp-match"><option value="">-- Select Match --</option></select>
+      </div>
+      <div class="form-group"><label>Description</label><input type="text" id="exp-desc" placeholder="Match 8th March 2026"></div>
+      <div class="form-group"><label>Ground Rent (₹)</label><input type="number" id="exp-gr" placeholder="0"></div>
+      <div class="row2">
+        <div class="form-group"><label>Balls (₹)</label><input type="number" id="exp-bl" placeholder="0"></div>
+        <div class="form-group"><label>Refreshments (₹)</label><input type="number" id="exp-re" placeholder="0"></div>
+      </div>
+      <div class="row2">
+        <div class="form-group"><label>Water (₹)</label><input type="number" id="exp-wa" placeholder="0"></div>
+        <div class="form-group"><label>Kit (₹)</label><input type="number" id="exp-ki" placeholder="0"></div>
+      </div>
+      <div class="form-group"><label>Miscellaneous (₹)</label><input type="number" id="exp-mi" placeholder="0"></div>
+      <div class="form-group"><label>Total Collected from Players (₹)</label><input type="number" id="exp-col" placeholder="0"></div>
+      <button class="btn btn-primary" onclick="addExpense()">💾 Save Expense</button>
+    </div>
+  </div>
+
+  <div id="atab-club" style="display:none">
+    <div class="card">
+      <div class="card-title">📊 Club Ledger</div>
+      <div id="clubStats" class="stat-grid"></div>
+      <div id="clubLedgerList"></div>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="showPage('home',this)">
+    <span class="icon">🏠</span><span>Home</span>
+  </button>
+  <button class="nav-item" onclick="showPage('matches',this)">
+    <span class="icon">📅</span><span>Matches</span>
+  </button>
+  <button class="nav-item" onclick="showPage('ledger',this)">
+    <span class="icon">📜</span><span>Ledger</span>
+  </button>
+  <button class="nav-item" id="adminNavBtn" onclick="showPage('admin',this)" style="display:none">
+    <span class="icon">⚙️</span><span>Admin</span>
+  </button>
+</nav>
+
+<script>
+const API = '/.netlify/functions/api';
+let allPlayers = [], allMatches = [], adminPassword = null;
+let deferredPrompt = null;
+let currentAdminAttMatch = '';
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  setTimeout(() => document.getElementById('installBanner').style.display = 'block', 3000);
+});
+
+async function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBanner').style.display = 'none';
+  if (outcome === 'accepted') toast('🎉 App installed!', 'success');
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/public/sw.js').catch(() => {});
+}
+
+async function api(action, data = {}) {
+  const res = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, ...data, password: adminPassword })
+  });
+  return res.json();
+}
+
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = type; el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.display = 'none', 3500);
+}
+
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = { home: 'Jalaram Cricket Club', matches: 'All Matches', ledger: 'Player Ledger', admin: 'Admin Panel' };
+  document.getElementById('topTitle').textContent = titles[name] || '';
+  if (name === 'matches') loadMatches();
+  if (name === 'admin') loadAdminData();
+}
+
+function showAdminLogin() {
+  if (adminPassword) { showPage('admin', document.getElementById('adminNavBtn')); return; }
+  document.getElementById('adminLogin').style.display = 'flex';
+  setTimeout(() => document.getElementById('adminPwd').focus(), 100);
+}
+
+function hideAdminLogin() {
+  document.getElementById('adminLogin').style.display = 'none';
+  document.getElementById('adminPwd').value = '';
+}
+
+function verifyAdmin() {
+  const pwd = document.getElementById('adminPwd').value;
+  if (pwd === 'JCC@2026') {
+    adminPassword = pwd;
+    hideAdminLogin();
+    document.getElementById('adminNavBtn').style.display = 'flex';
+    showPage('admin', document.getElementById('adminNavBtn'));
+    toast('✅ Admin access granted!', 'success');
+    loadAdminData();
+  } else {
+    toast('❌ Wrong password!', 'error');
+    document.getElementById('adminPwd').value = '';
+  }
+}
+
+document.getElementById('adminPwd').addEventListener('keydown', e => { if (e.key === 'Enter') verifyAdmin(); });
+
+async function init() {
+  try {
+    [allPlayers, allMatches] = await Promise.all([api('getPlayers'), api('getMatches')]);
+    populatePlayerSelects();
+    populateMatchSelects();
+  } catch(e) {
+    toast('Connection error. Check setup.', 'error');
+  }
+  setTimeout(() => {
+    const s = document.getElementById('splash');
+    s.style.opacity = '0';
+    setTimeout(() => s.style.display = 'none', 500);
+  }, 1500);
+}
+
+function populatePlayerSelects() {
+  const opts = allPlayers.map(p => `<option value="${p.PlayerID}">${p.Name}</option>`).join('');
+  ['homePlayerSelect','ledgerPlayerSelect','dep-pl'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const first = el.options[0]?.outerHTML || '';
+    el.innerHTML = first + opts;
+  });
+}
+
+function populateMatchSelects() {
+  const opts = allMatches.map(m => `<option value="${m.MatchID}">${m.Date} - ${m.Location}</option>`).join('');
+  ['att-match','exp-match'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = `<option value="">-- Select Match --</option>` + opts;
+  });
+}
+
+async function loadHomePlayer() {
+  const playerId = document.getElementById('homePlayerSelect').value;
+  if (!playerId) {
+    document.getElementById('homeContent').style.display = 'none';
+    document.getElementById('homeEmpty').style.display = 'block';
+    return;
+  }
+  document.getElementById('homeEmpty').style.display = 'none';
+  document.getElementById('homeContent').style.display = 'block';
+  document.getElementById('homeMatches').innerHTML = 'Loading...';
+
+  const ledger = await api('getPlayerLedger', { playerId });
+  let totalCredit = 0, totalDebit = 0;
+  ledger.forEach(t => { totalCredit += parseFloat(t.Credit)||0; totalDebit += parseFloat(t.Debit)||0; });
+  const balance = totalCredit - totalDebit;
+  const isLow = balance <= 300;
+
+  document.getElementById('homeBalance').className = 'balance-box' + (isLow ? ' low' : '');
+  document.getElementById('homeBalanceAmt').textContent = '₹' + balance.toFixed(0);
+  document.getElementById('homeBalanceMeta').textContent = 'Deposited: ₹' + totalCredit.toFixed(0) + '  |  Deducted: ₹' + totalDebit.toFixed(0);
+  document.getElementById('homeLowWarning').style.display = isLow ? 'block' : 'none';
+
+  const upcoming = allMatches.filter(m => m.Status !== 'Finalized');
+  const matchDiv = document.getElementById('homeMatches');
+  if (!upcoming.length) {
+    matchDiv.innerHTML = '<div class="empty"><div class="empty-icon">🏏</div><p>No upcoming matches</p></div>';
+    return;
+  }
+
+  let html = '';
+  for (const m of upcoming) {
+    const att = await api('getMatchAttendance', { matchId: m.MatchID });
+    const avail = att.filter(a => a.Status === 'Available');
+    const myAtt = att.find(a => a.PlayerID === playerId);
+    const myStatus = myAtt ? myAtt.Status : 'Not Marked';
+    const quota = parseInt(m.Quota) || 12;
+    const pct = Math.min((avail.length / quota) * 100, 100);
+    let chips = avail.map((p, i) =>
+      `<span class="chip${i>=quota?' waiting':''}">${i+1}. ${p.PlayerName}${i>=quota?' (W)':''}</span>`
+    ).join('');
+    const statusColor = myStatus==='Available'?'#2e7d32':myStatus==='Not Available'?'#c62828':'#888';
+    html += `<div class="match-card">
+      <div class="match-title">📅 ${m.Date}</div>
+      <div class="match-meta">📍 ${m.Location} | 🏏 ${m.Overs} Overs | ⏰ ${m.MatchStartTime}</div>
+      <div class="match-meta">💰 ₹${m.FeeMember} | Players: ${avail.length}/${quota}</div>
+      ${m.Opponent ? `<div class="match-meta">🆚 ${m.Opponent}</div>` : ''}
+      <div class="quota-bar"><div class="quota-fill${avail.length>=quota?' full':''}" style="width:${pct}%"></div></div>
+      <div style="font-size:13px;font-weight:600;margin:6px 0">My Status: <span style="color:${statusColor}">${myStatus}</span></div>
+      <div class="chips">${chips||'<span style="color:#888;font-size:13px">No players yet</span>'}</div>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn btn-success btn-sm" onclick="markAtt('${m.MatchID}','Available','${playerId}')">✅ I'm In</button>
+        <button class="btn btn-danger btn-sm" onclick="markAtt('${m.MatchID}','Not Available','${playerId}')">❌ Can't Play</button>
+      </div>
+    </div>`;
+  }
+  matchDiv.innerHTML = html;
+}
+
+async function markAtt(matchId, status, playerId) {
+  const r = await api('markAttendance', { playerId, matchId, status });
+  if (r.error) toast(r.error, 'error');
+  else { toast(r.message, 'success'); loadHomePlayer(); }
+}
+
+async function loadMatches() {
+  allMatches = await api('getMatches');
+  const div = document.getElementById('matchesList');
+  if (!allMatches.length) { div.innerHTML = '<div class="empty"><div class="empty-icon">📅</div><p>No matches yet</p></div>'; return; }
+  let html = '';
+  for (const m of [...allMatches].reverse()) {
+    const att = await api('getMatchAttendance', { matchId: m.MatchID });
+    const avail = att.filter(a => a.Status === 'Available');
+    const quota = parseInt(m.Quota) || 12;
+    let chips = avail.map((p, i) =>
+      `<span class="chip${i>=quota?' waiting':''}">${i+1}. ${p.PlayerName}${i>=quota?' (W)':''}</span>`
+    ).join('');
+    html += `<div class="card"><div class="match-card${m.Status==='Finalized'?' finalized':''}">
+      <div class="match-title">📅 ${m.Date}</div>
+      <span class="match-status ${m.Status==='Finalized'?'finalized':'open'}">${m.Status}</span>
+      <div class="match-meta">📍 ${m.Location} | 🏏 ${m.Overs} Overs</div>
+      <div class="match-meta">⏰ ${m.MatchStartTime} | 💰 ₹${m.FeeMember}</div>
+      ${m.Opponent?`<div class="match-meta">🆚 ${m.Opponent}</div>`:'<div class="match-meta">🏏 JCC Internal</div>'}
+      <div class="match-meta">Players: <strong>${avail.length}/${quota}</strong></div>
+      <div class="chips" style="margin-top:8px">${chips||'<span style="color:#888;font-size:13px">No players yet</span>'}</div>
+    </div></div>`;
+  }
+  div.innerHTML = html;
+}
+
+async function loadLedger() {
+  const playerId = document.getElementById('ledgerPlayerSelect').value;
+  const div = document.getElementById('ledgerContent');
+  if (!playerId) { div.innerHTML = ''; return; }
+  const ledger = await api('getPlayerLedger', { playerId });
+  let totalCredit=0, totalDebit=0;
+  ledger.forEach(t => { totalCredit+=parseFloat(t.Credit)||0; totalDebit+=parseFloat(t.Debit)||0; });
+  const balance = totalCredit - totalDebit;
+  let html = `<div class="balance-box${balance<=300?' low':''}">
+    <div class="balance-amount">₹${balance.toFixed(0)}</div>
+    <div class="balance-label">Current Balance</div>
+    <div class="balance-meta">Deposited: ₹${totalCredit.toFixed(0)} | Deducted: ₹${totalDebit.toFixed(0)}</div>
+  </div><div class="card"><div class="card-title">📜 Transaction History</div>`;
+  if (!ledger.length) {
+    html += '<div class="empty"><div class="empty-icon">📜</div><p>No transactions yet</p></div>';
+  } else {
+    html += [...ledger].reverse().map(t => {
+      const cr=parseFloat(t.Credit)||0, db=parseFloat(t.Debit)||0;
+      return `<div class="txn-row">
+        <div class="txn-left"><div class="txn-desc">${t.Description}</div><div class="txn-date">${t.Date}</div></div>
+        <div class="txn-right">
+          ${cr?`<div class="credit">+₹${cr.toFixed(0)}</div>`:''}
+          ${db?`<div class="debit">-₹${db.toFixed(0)}</div>`:''}
+          <div class="txn-bal">Bal: ₹${parseFloat(t.Balance).toFixed(0)}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  html += '</div>';
+  div.innerHTML = html;
+}
+
+function adminTab(name, el) {
+  ['matches','players','attendance','expenses','club'].forEach(t => {
+    document.getElementById('atab-'+t).style.display = t===name?'block':'none';
+  });
+  document.querySelectorAll('#page-admin .tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  if (name==='club') loadClub();
+}
+
+function toggleOppFields() {
+  document.getElementById('oppFields').style.display =
+    document.getElementById('m-type').value==='vs_opponent'?'block':'none';
+}
+
+async function loadAdminData() {
+  allPlayers = await api('getPlayers');
+  allMatches = await api('getMatches');
+  populatePlayerSelects();
+  populateMatchSelects();
+  renderAdminMatches();
+  renderAdminPlayers();
+}
+
+function renderAdminMatches() {
+  const div = document.getElementById('adminMatchList');
+  if (!allMatches.length) { div.innerHTML = '<div class="empty"><p>No matches yet</p></div>'; return; }
+  div.innerHTML = allMatches.map(m => `
+    <div class="txn-row">
+      <div class="txn-left">
+        <div class="txn-desc">${m.Date} — ${m.Location}</div>
+        <div class="txn-date">${m.MatchType==='internal'?'Internal':'vs '+m.Opponent} | Quota:${m.Quota} | ₹${m.FeeMember}</div>
+      </div>
+      <span class="match-status ${m.Status==='Finalized'?'finalized':'open'}">${m.Status}</span>
+    </div>`).join('');
+}
+
+function renderAdminPlayers() {
+  const div = document.getElementById('adminPlayerList');
+  if (!allPlayers.length) { div.innerHTML = '<div class="empty"><p>No players yet</p></div>'; return; }
+  div.innerHTML = allPlayers.map(p => `
+    <div class="txn-row">
+      <div class="txn-left">
+        <div class="txn-desc">${p.Name}</div>
+        <div class="txn-date">📞 ${p.Phone||'-'}</div>
+      </div>
+      <span style="font-weight:700;color:${parseFloat(p.ClosingBalance)<=300?'#e65100':'#2e7d32'}">₹${parseFloat(p.ClosingBalance||0).toFixed(0)}</span>
+    </div>`).join('');
+}
+
+async function createMatch() {
+  const data = {
+    date: document.getElementById('m-date').value,
+    isoDate: document.getElementById('m-isodate').value,
+    day: document.getElementById('m-day').value,
+    matchType: document.getElementById('m-type').value,
+    opponent: document.getElementById('m-opp').value,
+    opponentContact: document.getElementById('m-oppc').value,
+    location: document.getElementById('m-loc').value,
+    mapLink: document.getElementById('m-map').value,
+    ballType: document.getElementById('m-ball').value,
+    overs: document.getElementById('m-overs').value,
+    reportingTime: document.getElementById('m-rep').value,
+    matchStartTime: document.getElementById('m-start').value,
+    feeMember: document.getElementById('m-fee').value,
+    feeGuest: document.getElementById('m-feeg').value,
+    quota: document.getElementById('m-quota').value,
+    refreshments: document.getElementById('m-ref').checked?'true':'false',
+  };
+  if (!data.date||!data.location) { toast('Fill in date and location','error'); return; }
+  const r = await api('addMatch', data);
+  if (r.error) toast(r.error,'error');
+  else { toast('✅ Match created!','success'); await loadAdminData(); }
+}
+
+async function addPlayer() {
+  const r = await api('addPlayer', {
+    name: document.getElementById('p-name').value,
+    phone: document.getElementById('p-phone').value,
+    openingBalance: document.getElementById('p-open').value,
+  });
+  if (r.error) toast(r.error,'error');
+  else { toast('✅ Player added!','success'); await loadAdminData(); }
+}
+
+async function addDeposit() {
+  const r = await api('addDeposit', {
+    playerId: document.getElementById('dep-pl').value,
+    amount: document.getElementById('dep-amt').value,
+    note: document.getElementById('dep-note').value,
+  });
+  if (r.error) toast(r.error,'error');
+  else { toast('✅ Deposit recorded!','success'); await loadAdminData(); }
+}
+
+async function loadAdminAttendance() {
+  currentAdminAttMatch = document.getElementById('att-match').value;
+  if (!currentAdminAttMatch) return;
+  document.getElementById('waCard').style.display = 'block';
+  const att = await api('getMatchAttendance', { matchId: currentAdminAttMatch });
+  const avail = att.filter(a => a.Status==='Available');
+  const notAvail = att.filter(a => a.Status==='Not Available');
+  const match = allMatches.find(m => m.MatchID===currentAdminAttMatch);
+  const quota = parseInt(match?.Quota)||12;
+  let html = `<div style="font-size:14px;margin-bottom:8px">
+    <strong>Available: ${avail.length}/${quota}</strong>
+    ${avail.length>=quota?' ✅ Quota met!':` ⚠️ Need ${quota-avail.length} more`}
+  </div>
+  <div class="quota-bar"><div class="quota-fill${avail.length>=quota?' full':''}" style="width:${Math.min(avail.length/quota*100,100)}%"></div></div>`;
+  html += avail.map((p,i) => `
+    <div class="txn-row">
+      <span>${i+1}. ${p.PlayerName}</span>
+      <span style="color:${i>=quota?'#e65100':'#2e7d32'};font-size:12px">${i>=quota?'Waiting':'✅'}</span>
+    </div>`).join('');
+  if (notAvail.length) {
+    html += `<div style="margin-top:12px;font-size:13px;font-weight:700;color:#c62828">Not Available:</div>`;
+    html += notAvail.map(p => `
+      <div class="txn-row">
+        <span>${p.PlayerName}</span>
+        <span style="color:#c62828;font-size:12px">${p.FeeDeducted==='true'?'₹'+p.DeductionAmount+' deducted':'No charge'}</span>
+      </div>`).join('');
+  }
+  document.getElementById('attView').innerHTML = html;
+}
+
+async function genWA() {
+  if (!currentAdminAttMatch) return;
+  const r = await api('generateWhatsApp', { matchId: currentAdminAttMatch });
+  if (r.error) toast(r.error,'error');
+  else document.getElementById('waMsg').value = r.message;
+}
+
+function copyWA() {
+  const ta = document.getElementById('waMsg');
+  navigator.clipboard.writeText(ta.value).then(() => toast('📋 Copied!','success'));
+}
+
+async function finalizeMatch() {
+  if (!currentAdminAttMatch) return;
+  if (!confirm('Deduct fees from all Available players?')) return;
+  const r = await api('finalizeMatch', { matchId: currentAdminAttMatch });
+  if (r.error) toast(r.error,'error');
+  else { toast(`✅ Done! ${r.playersCharged} players charged ₹${r.feePerPlayer} each.`,'success'); await loadAdminData(); }
+}
+
+async function addExpense() {
+  const r = await api('addClubExpense', {
+    matchId: document.getElementById('exp-match').value,
+    description: document.getElementById('exp-desc').value,
+    groundRent: document.getElementById('exp-gr').value,
+    balls: document.getElementById('exp-bl').value,
+    refreshments: document.getElementById('exp-re').value,
+    water: document.getElementById('exp-wa').value,
+    kit: document.getElementById('exp-ki').value,
+    misc: document.getElementById('exp-mi').value,
+    totalCollected: document.getElementById('exp-col').value,
+  });
+  if (r.error) toast(r.error,'error');
+  else toast(`✅ Saved! Net: ₹${r.net} | Club Balance: ₹${r.runningBalance}`,'success');
+}
+
+async function loadClub() {
+  const data = await api('getClubLedger');
+  if (!data.length) { document.getElementById('clubLedgerList').innerHTML='<div class="empty"><p>No records yet</p></div>'; return; }
+  const tc=data.reduce((s,r)=>s+(parseFloat(r.TotalCollected)||0),0);
+  const te=data.reduce((s,r)=>s+(parseFloat(r.TotalExpense)||0),0);
+  const rb=parseFloat(data[data.length-1].RunningBalance)||0;
+  document.getElementById('clubStats').innerHTML=`
+    <div class="stat-box"><div class="stat-val">₹${tc.toFixed(0)}</div><div class="stat-lbl">Collected</div></div>
+    <div class="stat-box"><div class="stat-val">₹${te.toFixed(0)}</div><div class="stat-lbl">Expenses</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:#2e7d32">₹${rb.toFixed(0)}</div><div class="stat-lbl">Balance</div></div>`;
+  document.getElementById('clubLedgerList').innerHTML=[...data].reverse().map(r=>`
+    <div class="txn-row">
+      <div class="txn-left">
+        <div class="txn-desc">${r.Description||r.Date}</div>
+        <div class="txn-date">Collected: ₹${parseFloat(r.TotalCollected||0).toFixed(0)} | Spent: ₹${parseFloat(r.TotalExpense||0).toFixed(0)}</div>
+      </div>
+      <span style="font-weight:700;color:${parseFloat(r.NetBalance)<0?'#c62828':'#2e7d32'}">₹${parseFloat(r.NetBalance||0).toFixed(0)}</span>
+    </div>`).join('');
+}
+
+init();
+</script>
+</body>
+</html>
